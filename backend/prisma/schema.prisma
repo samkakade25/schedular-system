@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model RecurringSlot {
+  id Int @id @default(autoincrement())
+  weekday Int // 0=Sunday .. 6=Saturday
+  startTime String // "HH:MM:SS"
+  endTime String  // "HH:MM:SS"
+  active Boolean @default(true)
+  title String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  exceptions Exception[]
+
+  @@index([weekday])
+  @@unique([weekday, startTime, endTime])
+}
+
+model Exception {
+  id Int @id @default(autoincrement())
+  date DateTime
+  type ExceptionType
+  startTime String?
+  endTime String?
+  note String?
+  recurringSlotId Int?
+  recurringSlot RecurringSlot? @relation(fields: [recurringSlotId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([date])
+  @@unique([date, recurringSlotId], map: "unique_date_recurring_exception")
+}
+
+enum ExceptionType {
+  MODIFY
+  DELETE
+  ONE_OFF
+}
